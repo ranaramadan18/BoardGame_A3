@@ -1,8 +1,0 @@
-<Solution>
-  <Configurations>
-    <Platform Name="x64" />
-    <Platform Name="x86" />
-  </Configurations>
-  <Project Path="../BoardGame_GUI/BoardGame_GUI.vcxproj" />
-  <Project Path="BoardGame.vcxproj" />
-</Solution>
