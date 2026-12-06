@@ -27,3 +27,6 @@ Out/
 *.Cache
 *.VC.db
 *.VC.opendb
+*.sln
+*.slnx
+*.vcxproj*
