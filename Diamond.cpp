@@ -5,6 +5,9 @@
 #include <limits>
 #include <optional>
 
+// ==================== DiamondBoard ====================
+
+// Initializes 7x7 grid with BLANK inside the diamond and BLOCKED outside
 DiamondBoard::DiamondBoard()
     : bgf::Board<char>(7, 7, BLOCKED) {
     for (int i = 0; i < rows; ++i) {
@@ -15,9 +18,11 @@ DiamondBoard::DiamondBoard()
         }
     }
 }
+// Returns true if (x, y) satisfies the Manhattan distance <= 3 from center (3, 3)
 bool DiamondBoard::is_valid_cell(int x, int y) {
     return std::abs(x - 3) + std::abs(y - 3) <= 3;
 }
+// Validates and applies a move onto the board
 bool DiamondBoard::update_board(const bgf::Move<char>& move) {
     int x = move.get_x();
     int y = move.get_y();
@@ -31,6 +36,7 @@ bool DiamondBoard::update_board(const bgf::Move<char>& move) {
         return true;
     }
 }
+// Undoes a previously played move
 bool DiamondBoard::undo_move(const bgf::Move<char>& move) {
     int x = move.get_x();
     int y = move.get_y();
@@ -43,13 +49,15 @@ bool DiamondBoard::undo_move(const bgf::Move<char>& move) {
         return true;
     }
 }
+// Checks if all 25 playable cells are occupied without a win
 bool DiamondBoard::is_draw(const bgf::Player<char>& player) const {
     return n_moves == 25 && !is_win(player);
 }
-
+// Returns a polymorphic clone of the current board state
 std::unique_ptr<bgf::Board<char>> DiamondBoard::clone() const {
     return std::make_unique<DiamondBoard>(*this);
 }
+// Generates all empty playable cells as candidate moves
 std::vector<bgf::Move<char>> DiamondBoard::get_valid_moves(char symbol) const {
     std::vector<bgf::Move<char>> moves;
     moves.reserve(25 - n_moves);
@@ -62,6 +70,7 @@ std::vector<bgf::Move<char>> DiamondBoard::get_valid_moves(char symbol) const {
     }
     return moves;
 }
+// Finds all 3-mark and 4-mark lines and verifies two non-parallel lines share <= 1 cell
 bool DiamondBoard::has_win_lines(char sym) const {
     const int dirs[4][2] = { { 0, 1 },{ 1, 0 },{ 1, 1 },{ 1, -1 } };
     struct Line {
@@ -116,16 +125,22 @@ bool DiamondBoard::has_win_lines(char sym) const {
     }
     return false;
 }
+// Checks if the given player has won
 bool DiamondBoard::is_win(const bgf::Player<char>& player) const {
     return has_win_lines(player.get_symbol());
 }
 
+// ==================== DiamondMinimaxPlayer ====================
 
+
+// Initializes AI player attributes
 DiamondAIPlayer::DiamondAIPlayer(std::string name, char symbol)
     : bgf::Player<char>(std::move(name), symbol, bgf::PlayerType::AI) {}
+// Returns the opposing player's mark
 char DiamondAIPlayer::opponent_symbol() const {
     return (symbol == 'X') ? 'O' : 'X';
 }
+// Evaluates board position using win states, center proximity, and line lengths
 int DiamondAIPlayer::evaluate(const bgf::Board<char>& sim_board) const {
     char opp_sym = opponent_symbol();
     bgf::Player<char> opp("opp", opp_sym, bgf::PlayerType::AI);
@@ -171,6 +186,7 @@ int DiamondAIPlayer::evaluate(const bgf::Board<char>& sim_board) const {
     }
     return score;
 }
+// Searches game tree to given depth using Minimax with Alpha-Beta pruning
 int DiamondAIPlayer::minimax(bgf::Board<char>& sim_board, int depth, int alpha, int beta, bool is_maximizing) const {
     char opp_sym = opponent_symbol();
     bgf::Player<char> opp("opp", opp_sym, bgf::PlayerType::AI);
@@ -212,6 +228,7 @@ int DiamondAIPlayer::minimax(bgf::Board<char>& sim_board, int depth, int alpha, 
         return best;
     }
 }
+// Orders moves by distance to center and picks the highest-scoring move
 std::optional<bgf::Move<char>> DiamondAIPlayer::choose_move() {
     if (!boardPtr) {
         return std::nullopt;
@@ -243,8 +260,12 @@ std::optional<bgf::Move<char>> DiamondAIPlayer::choose_move() {
     return best_move;
 }
 
+// ==================== DiamondConsoleUI ====================
+
+// Initializes ConsoleUI with cell width 3
 DiamondConsoleUI::DiamondConsoleUI()
     : bgf::ConsoleUI<char>(3) {}
+// Creates Player 1 (X) and Player 2 (O) based on user input
 std::array<std::shared_ptr<bgf::Player<char>>, 2> DiamondConsoleUI::setup_players() {
     std::array<std::shared_ptr<bgf::Player<char>>, 2> players;
     const char symbols[2] = { 'X', 'O' };
@@ -264,6 +285,7 @@ std::array<std::shared_ptr<bgf::Player<char>>, 2> DiamondConsoleUI::setup_player
     }
     return players;
 }
+// Reads and validates numeric row/column input from the console
 std::optional<bgf::Move<char>> DiamondConsoleUI::get_human_move(const bgf::Player<char>& player) {
     int x, y;
     std::cout << player.get_name() << " (" << player.get_symbol() << "), enter row and column (0-6): ";

@@ -4,9 +4,13 @@
 #include <limits>
 #include <optional>
 
+// ==================== MisereBoard ====================
+
+// Initializes 3x3 board filled with BLANK
 MisereBoard::MisereBoard()
 	: bgf::Board<char>(3, 3, BLANK) {
 }
+// Validates and places a move on the 3x3 grid
 bool MisereBoard::update_board(const bgf::Move<char>& move) {
 	int x = move.get_x();
 	int y = move.get_y();
@@ -18,6 +22,7 @@ bool MisereBoard::update_board(const bgf::Move<char>& move) {
 	++n_moves;
 	return true;
 }
+// Undoes a move on the 3x3 grid
 bool MisereBoard::undo_move(const bgf::Move<char>& move) {
 	int x = move.get_x();
 	int y = move.get_y();
@@ -28,10 +33,12 @@ bool MisereBoard::undo_move(const bgf::Move<char>& move) {
 	--n_moves;
 	return true;
 }
+// Never triggers a direct win in Misere rules
 bool MisereBoard::is_win(const bgf::Player<char>& player) const {
 	(void)player;
 	return false;
 }
+// Checks rows, columns, and diagonals for 3 identical marks (losing condition)
 bool MisereBoard::is_lose(const bgf::Player<char>& player) const {
 	char s = player.get_symbol();
 	for (int i = 0; i < 3; ++i) {
@@ -43,12 +50,15 @@ bool MisereBoard::is_lose(const bgf::Player<char>& player) const {
 	return (board[0][0] == s && board[1][1] == s && board[2][2] == s) ||
 		(board[0][2] == s && board[1][1] == s && board[2][0] == s);
 }
+// Checks if all 9 cells are full without a loss
 bool MisereBoard::is_draw(const bgf::Player<char>& player) const {
 	return n_moves == 9 && !is_lose(player);
 }
+// Returns a deep copy of the board
 std::unique_ptr<bgf::Board<char>> MisereBoard::clone() const {
 	return std::make_unique<MisereBoard>(*this);
 }
+// Collects all empty cells as candidate moves
 std::vector<bgf::Move<char>> MisereBoard::get_valid_moves(char symbol) const {
 	std::vector<bgf::Move<char>> moves;
 	moves.reserve(9 - n_moves);
@@ -62,12 +72,18 @@ std::vector<bgf::Move<char>> MisereBoard::get_valid_moves(char symbol) const {
 	return moves;
 }
 
+
+// ==================== MisereMinimaxPlayer ====================
+
+// Initializes AI player attributes
 MisereAIPlayer::MisereAIPlayer(std::string name, char symbol)
 	: bgf::Player<char>(std::move(name), symbol, bgf::PlayerType::AI) {
 }
+// Returns the opposing player's mark
 char MisereAIPlayer::opponent_symbol() const {
 	return (symbol == 'X') ? 'O' : 'X';
 }
+// Evaluates full game tree: penalizes self-loss and rewards opponent-loss
 int MisereAIPlayer::minimax(bgf::Board<char>& sim_board, int depth, bool is_maximizing) const {
 	bgf::Player<char> self_player("self", symbol, bgf::PlayerType::AI);
 	bgf::Player<char> opp_player("opp", opponent_symbol(), bgf::PlayerType::HUMAN);
@@ -101,6 +117,7 @@ int MisereAIPlayer::minimax(bgf::Board<char>& sim_board, int depth, bool is_maxi
 		return best_score;
 	}
 }
+// Simulates all valid moves and picks the move with the highest Minimax score
 std::optional<bgf::Move<char>> MisereAIPlayer::choose_move() {
 	if (!boardPtr) {
 		return std::nullopt;
@@ -124,9 +141,12 @@ std::optional<bgf::Move<char>> MisereAIPlayer::choose_move() {
 	return best_move;
 }
 
+// ==================== MisereConsoleUI ====================
 
+// Initializes ConsoleUI with cell width 3
 MisereConsoleUI::MisereConsoleUI()
 	: bgf::ConsoleUI<char>(3) {}
+// Creates Player 1 (X) and Player 2 (O) based on user input
 std::array<std::shared_ptr<bgf::Player<char>>, 2> MisereConsoleUI::setup_players() {
 	std::array<std::shared_ptr<bgf::Player<char>>, 2> players;
 	const char symbols[2] = { 'X', 'O' };
@@ -146,6 +166,7 @@ std::array<std::shared_ptr<bgf::Player<char>>, 2> MisereConsoleUI::setup_players
 	}
 	return players;
 }
+// Reads and validates numeric row/column input from the console
 std::optional<bgf::Move<char>> MisereConsoleUI::get_human_move(const bgf::Player<char>& player) {
 	int x, y;
 	std::cout << player.get_name() << " (" << player.get_symbol() << "), enter row and column (0-2): ";
